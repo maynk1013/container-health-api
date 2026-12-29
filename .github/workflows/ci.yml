@@ -1,0 +1,33 @@
+name: API CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run HTTP tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build container
+        run: docker build -t container-health-api:1.0 .
+
+      - name: Smoke test container
+        run: |
+          docker run --rm -d --name health-api -p 127.0.0.1:8080:8080 container-health-api:1.0
+          trap 'docker logs health-api || true; docker stop health-api || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
