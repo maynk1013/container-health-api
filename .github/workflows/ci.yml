@@ -30,4 +30,4 @@ jobs:
         run: |
           docker run --rm -d --name health-api -p 127.0.0.1:8080:8080 container-health-api:1.0
           trap 'docker logs health-api || true; docker stop health-api || true' EXIT
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health
